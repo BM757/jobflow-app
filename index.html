@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JobFlow — AC Service Workspace</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #0f4c81;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --info-bg: #e0f2fe;
+      --info-text: #075985;
+      --bad-bg: #fee2e2;
+      --bad-text: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding-bottom: 84px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+    }
+    .sandbox-banner {
+      background: #fef3c7;
+      color: #78350f;
+      border-bottom: 1px solid #f59e0b;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand-title { font-size: 18px; font-weight: 800; color: var(--primary); }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .container { max-width: 680px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card h3 { margin: 0 0 10px 0; font-size: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-value { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 8px 0 4px 0; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+    }
+    button {
+      min-height: 42px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #eef2f6; color: var(--text); border-color: #cbd5e1; }
+    .btn-wa { background: #16a34a; color: #fff; }
+    .btn-full { width: 100%; margin-top: 8px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-info { background: var(--info-bg); color: var(--info-text); }
+    .badge-bad { background: var(--bad-bg); color: var(--bad-text); }
+    .item-row { border-top: 1px solid var(--border); padding: 10px 0; }
+    .item-row:first-child { border-top: none; padding-top: 0; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 50;
+      display: none;
+    }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 66px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 20;
+    }
+    .nav-btn {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .nav-btn.active { color: var(--primary); background: #eff6ff; }
+    .line-item-grid { display: grid; grid-template-columns: 2fr 1fr auto; gap: 6px; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="sandbox-banner">SANDBOX MODE — TEST DATA &amp; STRIPE TEST PAYMENTS ONLY</div>
+
+  <div class="topbar">
+    <div>
+      <div class="brand-title">JobFlow</div>
+      <div class="brand-sub" id="topBusinessName">Loading...</div>
+    </div>
+    <span class="badge badge-warn" id="topStripeBadge">Stripe: ...</span>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <div class="container">
+    <!-- HOME TAB -->
+    <section id="tab-home" class="tab-view">
+      <div class="card">
+        <h3>Overview</h3>
+        <div class="grid-2">
+          <div class="stat-box"><div class="stat-label">Paid</div><div class="stat-value" id="statCollected">USD 0.00</div></div>
+          <div class="stat-box"><div class="stat-label">Owing</div><div class="stat-value" id="statOutstanding">USD 0.00</div></div>
+          <div class="stat-box"><div class="stat-label">Open Enquiries</div><div class="stat-value" id="statEnquiries">0</div></div>
+          <div class="stat-box"><div class="stat-label">Active Jobs</div><div class="stat-value" id="statJobs">0</div></div>
+        </div>
+        <button class="btn-primary btn-full" onclick="openNewJobForm()">+ New Job</button>
+      </div>
+
+      <div class="card" id="newJobCard" style="display:none;">
+        <h3>Create Job</h3>
+        <label>Customer</label>
+        <select id="njCustomer"></select>
+        <label>AC Unit (optional)</label>
+        <select id="njUnit"></select>
+        <label>Technician (optional)</label>
+        <select id="njTech"></select>
+        <label>Scheduled Date/Time</label>
+        <input type="datetime-local" id="njScheduled" />
+        <div class="btn-row">
+          <button class="btn-primary" onclick="submitNewJob()">Save Job</button>
+          <button class="btn-secondary" onclick="document.getElementById('newJobCard').style.display='none'">Cancel</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>New Enquiries</h3>
+        <div id="homeEnquiriesList" class="muted">No enquiries yet.</div>
+      </div>
+
+      <div class="card">
+        <h3>Due for Service (Next 30 Days)</h3>
+        <div id="homeDueList" class="muted">No units due soon.</div>
+      </div>
+    </section>
+
+    <!-- JOBS TAB -->
+    <section id="tab-jobs" class="tab-view" style="display:none;">
+      <div class="card">
+        <h3>Jobs</h3>
+        <label>Filter by Status</label>
+        <select id="jobStatusFilter" onchange="renderJobs()">
+          <option value="ALL">All Statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="Accepted">Accepted</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Completed">Completed</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div id="jobDetailCard" class="card" style="display:none;"></div>
+      <div class="card"><div id="jobsList">Loading jobs...</div></div>
+    </section>
+
+    <!-- CUSTOMERS TAB -->
+    <section id="tab-customers" class="tab-view" style="display:none;">
+      <div class="card">
+        <h3>Add Customer &amp; AC Unit</h3>
+        <label>Customer Name *</label>
+        <input type="text" id="custName" placeholder="e.g., Ms Carter" />
+        <label>Phone (with country code) *</label>
+        <input type="text" id="custPhone" placeholder="e.g., +447700900123" />
+        <label>Address</label>
+        <input type="text" id="custAddress" placeholder="e.g., 14 High Street" />
+        <label>Type</label>
+        <select id="custType">
+          <option value="Commercial">Commercial</option>
+          <option value="Residential">Residential</option>
+        </select>
+
+        <hr style="margin:14px 0; border:none; border-top:1px solid var(--border);" />
+        <div class="muted"><strong>AC Equipment (optional)</strong></div>
+        <label>Unit Location</label>
+        <input type="text" id="unitLocation" placeholder="e.g., Main Office" />
+        <div class="grid-2">
+          <div><label>Brand</label><input type="text" id="unitBrand" placeholder="Daikin" /></div>
+          <div><label>Capacity</label><input type="text" id="unitCapacity" placeholder="18,000 BTU" /></div>
+        </div>
+        <div class="grid-2">
+          <div><label>Serial #</label><input type="text" id="unitSerial" placeholder="SN-9981" /></div>
+          <div><label>Next Due Date</label><input type="date" id="unitNextDue" /></div>
+        </div>
+        <button class="btn-primary btn-full" onclick="submitCustomerAndUnit()">Save Customer &amp; Unit</button>
+      </div>
+
+      <div class="card">
+        <h3>Customers &amp; Equipment</h3>
+        <input type="text" id="customerSearch" placeholder="Search name, phone, address..." oninput="renderCustomers()" />
+        <div id="customersList" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <!-- MONEY TAB -->
+    <section id="tab-money" class="tab-view" style="display:none;">
+      <div class="card">
+        <span class="badge badge-warn">SANDBOX MODE</span>
+        <h3 style="margin-top:8px;">Quotes, Owing &amp; Payments</h3>
+        <div id="moneyJobsList"></div>
+      </div>
+
+      <div class="card">
+        <h3>Record Manual Payment</h3>
+        <label>Job</label>
+        <select id="manualPayJob"></select>
+        <label>Amount</label>
+        <input type="number" step="0.01" id="manualPayAmount" placeholder="0.00" />
+        <label>Method</label>
+        <select id="manualPayMethod">
+          <option value="Bank Transfer">Bank Transfer</option>
+          <option value="Cash">Cash</option>
+          <option value="Card Terminal">Card Terminal</option>
+        </select>
+        <button class="btn-primary btn-full" onclick="submitManualPayment()">Record Payment</button>
+      </div>
+    </section>
+
+    <!-- MORE TAB -->
+    <section id="tab-more" class="tab-view" style="display:none;">
+      <div class="card">
+        <h3>Stripe Connect Status</h3>
+        <p id="moreStripeDetail" class="muted">Checking status...</p>
+        <div class="btn-row">
+          <button class="btn-primary" onclick="handleConnectStripe()">Connect Stripe</button>
+          <button class="btn-secondary" onclick="handleRefreshStripe()">Refresh Status</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Business Settings</h3>
+        <label>Business Name</label>
+        <input type="text" id="bizName" />
+        <div class="grid-2">
+          <div><label>Country Code</label><input type="text" id="bizCountry" placeholder="GB" /></div>
+          <div><label>Currency</label><input type="text" id="bizCurrency" placeholder="USD" /></div>
+        </div>
+        <label>Time Zone</label>
+        <input type="text" id="bizTz" placeholder="Europe/London" />
+        <button class="btn-primary btn-full" onclick="submitBusinessSettings()">Save Business Settings</button>
+      </div>
+
+      <div class="card">
+        <h3>Technicians</h3>
+        <div id="techsList"></div>
+        <label>Technician Name</label>
+        <input type="text" id="techName" placeholder="Sam Obi" />
+        <label>WhatsApp / Phone</label>
+        <input type="text" id="techPhone" placeholder="+447700900555" />
+        <button class="btn-secondary btn-full" onclick="submitTechnician()">+ Add Technician</button>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">Home</button>
+    <button class="nav-btn" data-tab="jobs" onclick="switchTab('jobs')">Jobs</button>
+    <button class="nav-btn" data-tab="customers" onclick="switchTab('customers')">Customers</button>
+    <button class="nav-btn" data-tab="money" onclick="switchTab('money')">Money</button>
+    <button class="nav-btn" data-tab="more" onclick="switchTab('more')">More</button>
+  </nav>
+
+  <script>
+    // =========================================================
+    // 1. PASTE YOUR SUPABASE URL AND PUBLIC ANON KEY BELOW
+    // =========================================================
+    const SUPABASE_URL = "https://eedexkflganjotrvddot.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_SG-wc7wnLfH0X5J3EPITfw_hJCM_iIN";
+
+    let STATE = {
+      business: null,
+      customers: [],
+      units: [],
+      technicians: [],
+      enquiries: [],
+      jobs: [],
+      quotes: [],
+      payments: []
+    };
+    let selectedJobId = null;
+    let checkoutLinksByQuote = JSON.parse(localStorage.getItem("jobflow_checkout_links") || "{}");
+
+    function saveCheckoutCache() {
+      localStorage.setItem("jobflow_checkout_links", JSON.stringify(checkoutLinksByQuote));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { el.style.display = "none"; }, 3400);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function formatMoney(amount, currency) {
+      const curr = currency || (STATE.business && STATE.business.currency) || "USD";
+      return `${curr} ${Number(amount || 0).toFixed(2)}`;
+    }
+
+    function statusBadge(status) {
+      const low = String(status || "Pending").toLowerCase();
+      let cls = "badge-info";
+      if (["paid", "completed", "ready"].includes(low)) cls = "badge-ok";
+      else if (["pending", "owing", "action needed"].includes(low)) cls = "badge-warn";
+      else if (["cancelled", "not connected"].includes(low)) cls = "badge-bad";
+      return `<span class="badge ${cls}">${escapeHtml(status)}</span>`;
+    }
+
+    // =========================================================
+    // 2. SUPABASE REST API & EDGE FUNCTION HELPERS
+    // =========================================================
+    async function sbRest(path, options = {}) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+        method: options.method || "GET",
+        headers: {
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+          "Content-Type": "application/json",
+          "Prefer": options.prefer || "return=representation"
+        },
+        body: options.body ? JSON.stringify(options.body) : undefined
+      });
+      const text = await res.text();
+      const data = text ? JSON.parse(text) : null;
+      if (!res.ok) {
+        throw new Error((data && data.message) || `Database error (${res.status})`);
+      }
+      return data;
+    }
+
+    async function callStripeFunction(payload) {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/stripe-actions`, {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || `Stripe function error (${res.status})`);
+      }
+      return data;
+    }
+
+    function nextId(prefix, list, field) {
+      const max = (list || []).reduce((acc, item) => {
+        const m = String(item[field] || "").match(/(\d+)$/);
+        return Math.max(acc, m ? parseInt(m[1], 10) : 0);
+      }, 0);
+      return `${prefix}-${String(max + 1).padStart(3, "0")}`;
+    }
+
+    // =========================================================
+    // 3. LOAD ALL DATA FROM SUPABASE TABLES
+    // =========================================================
+    async function loadAllData() {
+      try {
+        const [businesses, customers, units, technicians, enquiries, jobs, quotes, payments] = await Promise.all([
+          sbRest("businesses?select=*"),
+          sbRest("customers?select=*"),
+          sbRest("units?select=*"),
+          sbRest("technicians?select=*"),
+          sbRest("enquiries?select=*&order=id.desc"),
+          sbRest("jobs?select=*"),
+          sbRest("quotes?select=*"),
+          sbRest("payments?select=*")
+        ]);
+
+        STATE = {
+          business: (businesses && businesses[0]) || { business_id: "BIZ-001", name: "CoolAir Services", country: "GB", currency: "USD", time_zone: "Europe/London", stripe_account_id: "", charges_enabled: false },
+          customers: customers || [],
+          units: units || [],
+          technicians: technicians || [],
+          enquiries: enquiries || [],
+          jobs: jobs || [],
+          quotes: quotes || [],
+          payments: payments || []
+        };
+        renderAll();
+      } catch (err) {
+        toast("Load failed: " + err.message);
+      }
+    }
+
+    function enrichJobs() {
+      const cMap = Object.fromEntries(STATE.customers.map(c => [c.customer_id, c]));
+      const uMap = Object.fromEntries(STATE.units.map(u => [u.unit_id, u]));
+      const tMap = Object.fromEntries(STATE.technicians.map(t => [t.technician_id, t]));
+
+      return STATE.jobs.map(j => {
+        const cust = cMap[j.customer_id] || {};
+        const unit = uMap[j.unit_id] || {};
+        const tech = tMap[j.technician_id] || {};
+        const jobQuotes = STATE.quotes.filter(q => q.job_id === j.job_id && q.status !== "Superseded");
+        const quote = jobQuotes[jobQuotes.length - 1] || null;
+        const quoteTotal = quote ? Number(quote.total || 0) : 0;
+        const paidAmount = STATE.payments
+          .filter(p => p.job_id === j.job_id)
+          .reduce((s, p) => s + Number(p.amount || 0), 0);
+        const balance = Math.max(0, Number((quoteTotal - paidAmount).toFixed(2)));
+
+        return {
+          ...j,
+          customer_name: cust.name || "Unknown",
+          customer_phone: cust.phone || "",
+          customer_address: cust.address || "",
+          unit_label: unit.unit_id ? `${unit.brand || ""} ${unit.capacity || ""} (${unit.location || ""})`.trim() : "",
+          technician_name: tech.name || "Unassigned",
+          technician_phone: tech.phone || "",
+          quote,
+          quote_total: quoteTotal,
+          paid_amount: paidAmount,
+          balance
+        };
+      });
+    }
+
+    function getStripeState() {
+      const b = STATE.business || {};
+      if (b.stripe_account_id && b.charges_enabled) return "Ready";
+      if (b.stripe_account_id && !b.charges_enabled) return "Action needed";
+      return "Not connected";
+    }
+
+    // =========================================================
+    // 4. RENDER UI
+    // =========================================================
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-view").forEach(el => el.style.display = "none");
+      document.getElementById(`tab-${tab}`).style.display = "block";
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    }
+
+    function openWhatsApp(phone, message) {
+      const clean = String(phone || "").replace(/\D/g, "");
+      if (!clean) return toast("Missing phone number.");
+      window.open(`https://wa.me/${clean}?text=${encodeURIComponent(message)}`, "_blank");
+    }
+
+    function renderAll() {
+      const biz = STATE.business;
+      const jobs = enrichJobs();
+      const stripeState = getStripeState();
+
+      document.getElementById("topBusinessName").textContent = `${biz.name} (${biz.currency})`;
+      const badge = document.getElementById("topStripeBadge");
+      badge.textContent = `Stripe: ${stripeState}`;
+      badge.className = `badge ${stripeState === "Ready" ? "badge-ok" : stripeState === "Action needed" ? "badge-warn" : "badge-bad"}`;
+
+      const totalPaid = STATE.payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+      const totalOwing = jobs.reduce((s, j) => s + j.balance, 0);
+
+      document.getElementById("statCollected").textContent = formatMoney(totalPaid);
+      document.getElementById("statOutstanding").textContent = formatMoney(totalOwing);
+      document.getElementById("statEnquiries").textContent = STATE.enquiries.filter(e => !e.converted_job_id).length;
+      document.getElementById("statJobs").textContent = jobs.filter(j => j.status !== "Cancelled").length;
+
+      // Populate dropdowns
+      document.getElementById("njCustomer").innerHTML = STATE.customers.map(c =>
+        `<option value="${escapeHtml(c.customer_id)}">${escapeHtml(c.name)} (${escapeHtml(c.phone)})</option>`
+      ).join("") || `<option value="">Add a customer first</option>`;
+
+      document.getElementById("njUnit").innerHTML = `<option value="">-- Optional AC Unit --</option>` + STATE.units.map(u =>
+        `<option value="${escapeHtml(u.unit_id)}">${escapeHtml(u.unit_id)} — ${escapeHtml(u.brand)} ${escapeHtml(u.location)}</option>`
+      ).join("");
+
+      document.getElementById("njTech").innerHTML = `<option value="">-- Unassigned --</option>` + STATE.technicians.map(t =>
+        `<option value="${escapeHtml(t.technician_id)}">${escapeHtml(t.name)}</option>`
+      ).join("");
+
+      document.getElementById("manualPayJob").innerHTML = jobs.map(j =>
+        `<option value="${escapeHtml(j.job_id)}">${escapeHtml(j.job_id)} — ${escapeHtml(j.customer_name)} (Owing: ${formatMoney(j.balance)})</option>`
+      ).join("");
+
+      renderHome();
+      renderJobs(jobs);
+      renderCustomers();
+      renderMoney(jobs);
+      renderMore(stripeState);
+    }
+
+    function renderHome() {
+      const openEnq = STATE.enquiries.filter(e => !e.converted_job_id);
+      document.getElementById("homeEnquiriesList").innerHTML = openEnq.length
+        ? openEnq.map(e => `
+          <div class="item-row">
+            <div><strong>${escapeHtml(e.name)}</strong> · <span class="muted">${escapeHtml(e.phone)}</span></div>
+            <div class="muted">${escapeHtml(e.problem)} (${escapeHtml(e.address)})</div>
+            <button class="btn-primary" style="margin-top:8px;" onclick="convertEnquiry(${e.id})">Create Job from Enquiry</button>
+          </div>
+        `).join("")
+        : `<div class="muted">No unconverted enquiries.</div>`;
+
+      const in30 = new Date(Date.now() + 30 * 86400000);
+      const due = STATE.units.filter(u => u.next_due && new Date(u.next_due) <= in30);
+      document.getElementById("homeDueList").innerHTML = due.length
+        ? due.map(u => {
+          const cust = STATE.customers.find(c => c.customer_id === u.customer_id) || {};
+          const msg = `Hi ${cust.name || "there"}, your ${u.brand || "AC"} unit (${u.location || ""}) is due for servicing on ${u.next_due}. Would you like to book a visit?`;
+          return `
+            <div class="item-row">
+              <div><strong>${escapeHtml(u.brand)} ${escapeHtml(u.location)}</strong> — Due ${escapeHtml(u.next_due)}</div>
+              <button class="btn-wa" style="margin-top:8px;" onclick='openWhatsApp(${JSON.stringify(cust.phone || "")}, ${JSON.stringify(msg)})'>Send WhatsApp Reminder</button>
+            </div>
+          `;
+        }).join("")
+        : `<div class="muted">No units due within 30 days.</div>`;
+    }
+
+    function renderJobs(jobs = enrichJobs()) {
+      const filter = document.getElementById("jobStatusFilter").value;
+      const filtered = jobs.filter(j => filter === "ALL" || j.status === filter);
+      document.getElementById("jobsList").innerHTML = filtered.length
+        ? filtered.map(j => `
+          <div class="item-row">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>${escapeHtml(j.job_id)} — ${escapeHtml(j.customer_name)}</strong>
+              ${statusBadge(j.status)}
+            </div>
+            <div class="muted">Tech: ${escapeHtml(j.technician_name)} · Quote: ${formatMoney(j.quote_total)} · Owing: ${formatMoney(j.balance)}</div>
+            <button class="btn-secondary" style="margin-top:8px;" onclick="selectJob('${escapeHtml(j.job_id)}')">Open Job</button>
+          </div>
+        `).join("")
+        : `<div class="muted">No jobs match this filter.</div>`;
+
+      if (selectedJobId) {
+        const current = jobs.find(x => x.job_id === selectedJobId);
+        if (current) renderJobDetail(current);
+      }
+    }
+
+    function selectJob(jobId) {
+      selectedJobId = jobId;
+      const job = enrichJobs().find(x => x.job_id === jobId);
+      if (job) renderJobDetail(job);
+    }
+
+    function renderJobDetail(job) {
+      const card = document.getElementById("jobDetailCard");
+      card.style.display = "block";
+      const meta = (job.quote && checkoutLinksByQuote[job.quote.quote_id]) || {};
+
+      let items = [
+        { description: "Diagnosis", amount: 30 },
+        { description: "Refrigerant top-up", amount: 60 },
+        { description: "Servicing", amount: 30 }
+      ];
+      if (job.quote && job.quote.items) {
+        try {
+          const parsed = JSON.parse(job.quote.items);
+          if (Array.isArray(parsed) && parsed.length) items = parsed;
+        } catch (e) {}
+      }
+
+      const techOpts = `<option value="">-- Unassigned --</option>` + STATE.technicians.map(t =>
+        `<option value="${escapeHtml(t.technician_id)}" ${t.technician_id === job.technician_id ? "selected" : ""}>${escapeHtml(t.name)}</option>`
+      ).join("");
+
+      const statusOpts = ["Pending", "Accepted", "In Progress", "Completed", "Cancelled"].map(s =>
+        `<option value="${s}" ${s === job.status ? "selected" : ""}>${s}</option>`
+      ).join("");
+
+      const techMsg = `Job ${job.job_id}\nCustomer: ${job.customer_name} (${job.customer_phone})\nAddress: ${job.customer_address}\nUnit: ${job.unit_label || "N/A"}\nStatus: ${job.status}`;
+      const custMsg = `Quote for ${job.customer_name} (${job.job_id}):\n` +
+        items.map(i => `- ${i.description}: ${formatMoney(i.amount)}`).join("\n") +
+        `\nTotal: ${formatMoney(job.quote_total)}` +
+        (meta.checkout_url ? `\nPay online: ${meta.checkout_url}` : "");
+
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3>Job ${escapeHtml(job.job_id)}</h3>
+          ${statusBadge(job.status)}
+        </div>
+        <div class="muted">Customer: <strong>${escapeHtml(job.customer_name)}</strong> (${escapeHtml(job.customer_phone)})</div>
+        <div class="muted">Unit: ${escapeHtml(job.unit_label || "None")}</div>
+        <div class="muted">Quote: <strong>${formatMoney(job.quote_total)}</strong> · Paid: <strong>${formatMoney(job.paid_amount)}</strong> · Owing: <strong>${formatMoney(job.balance)}</strong></div>
+
+        <label>Assign Technician</label>
+        <select id="jdTech">${techOpts}</select>
+        <label>Job Status</label>
+        <select id="jdStatus">${statusOpts}</select>
+        <button class="btn-primary btn-full" onclick="updateJob('${escapeHtml(job.job_id)}')">Update Job</button>
+
+        <div class="btn-row">
+          <button class="btn-wa" onclick='openWhatsApp(${JSON.stringify(job.technician_phone)}, ${JSON.stringify(techMsg)})'>Send Job Sheet (Tech WA)</button>
+        </div>
+
+        <hr style="margin:14px 0; border:none; border-top:1px solid var(--border);" />
+        <h4>Quote &amp; Stripe Payment Link</h4>
+        <div id="quoteLinesContainer">
+          ${items.map(i => `
+            <div class="line-item-grid q-row">
+              <input type="text" class="q-desc" value="${escapeHtml(i.description)}" />
+              <input type="number" step="0.01" class="q-amt" value="${escapeHtml(i.amount)}" />
+              <button type="button" class="btn-secondary" onclick="this.parentElement.remove()">x</button>
+            </div>
+          `).join("")}
+        </div>
+        <button type="button" class="btn-secondary" onclick="addQuoteLine()">+ Add Line Item</button>
+        <button type="button" class="btn-primary btn-full" onclick="saveQuote('${escapeHtml(job.job_id)}')">Save Quote &amp; Generate Stripe Link</button>
+
+        ${meta.checkout_url ? `
+          <div style="margin-top:10px; padding:10px; background:#f8fafc; border-radius:8px; border:1px solid var(--border);">
+            <div class="muted" style="word-break:break-all;">Link: ${escapeHtml(meta.checkout_url)}</div>
+            <div class="btn-row">
+              <button class="btn-wa" onclick='openWhatsApp(${JSON.stringify(job.customer_phone)}, ${JSON.stringify(custMsg)})'>Share Quote on WhatsApp</button>
+              <button class="btn-primary" onclick="verifyPayment('${escapeHtml(job.job_id)}', '${escapeHtml(meta.session_id)}')">Check Payment Status</button>
+            </div>
+          </div>
+        ` : ""}
+      `;
+    }
+
+    function addQuoteLine() {
+      const div = document.createElement("div");
+      div.className = "line-item-grid q-row";
+      div.innerHTML = `<input type="text" class="q-desc" placeholder="Item" /><input type="number" step="0.01" class="q-amt" placeholder="0.00" /><button type="button" class="btn-secondary" onclick="this.parentElement.remove()">x</button>`;
+      document.getElementById("quoteLinesContainer").appendChild(div);
+    }
+
+    function renderCustomers() {
+      const q = (document.getElementById("customerSearch").value || "").toLowerCase();
+      const filtered = STATE.customers.filter(c =>
+        !q || c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q) || (c.address || "").toLowerCase().includes(q)
+      );
+      document.getElementById("customersList").innerHTML = filtered.length
+        ? filtered.map(c => {
+          const units = STATE.units.filter(u => u.customer_id === c.customer_id);
+          return `
+            <div class="item-row">
+              <div><strong>${escapeHtml(c.name)}</strong> · <span class="badge badge-info">${escapeHtml(c.type)}</span></div>
+              <div class="muted">${escapeHtml(c.phone)} · ${escapeHtml(c.address)}</div>
+              ${units.map(u => `<div class="muted">• ${escapeHtml(u.brand)} (${escapeHtml(u.capacity)}) — ${escapeHtml(u.location)} [Due: ${escapeHtml(u.next_due || "N/A")}]</div>`).join("")}
+            </div>
+          `;
+        }).join("")
+        : `<div class="muted">No customers found.</div>`;
+    }
+
+    function renderMoney(jobs) {
+      document.getElementById("moneyJobsList").innerHTML = jobs.length
+        ? jobs.map(j => {
+          const payStatus = j.quote_total > 0 && j.balance <= 0 ? "Paid" : "Owing";
+          const meta = (j.quote && checkoutLinksByQuote[j.quote.quote_id]) || {};
+          return `
+            <div class="item-row">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong>${escapeHtml(j.job_id)} — ${escapeHtml(j.customer_name)}</strong>
+                ${statusBadge(payStatus)}
+              </div>
+              <div class="muted">Quote: ${formatMoney(j.quote_total)} · Paid: ${formatMoney(j.paid_amount)} · Owing: ${formatMoney(j.balance)}</div>
+              <div class="btn-row">
+                <button class="btn-secondary" onclick="switchTab('jobs'); selectJob('${escapeHtml(j.job_id)}')">Open Job</button>
+                ${meta.session_id ? `<button class="btn-primary" onclick="verifyPayment('${escapeHtml(j.job_id)}', '${escapeHtml(meta.session_id)}')">Check Payment Status</button>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("")
+        : `<div class="muted">No jobs yet.</div>`;
+    }
+
+    function renderMore(stripeState) {
+      const b = STATE.business;
+      document.getElementById("moreStripeDetail").innerHTML = `Status: ${statusBadge(stripeState)} · Account: <code>${escapeHtml(b.stripe_account_id || "None")}</code>`;
+      document.getElementById("bizName").value = b.name || "";
+      document.getElementById("bizCountry").value = b.country || "GB";
+      document.getElementById("bizCurrency").value = b.currency || "USD";
+      document.getElementById("bizTz").value = b.time_zone || "Europe/London";
+
+      document.getElementById("techsList").innerHTML = STATE.technicians.length
+        ? STATE.technicians.map(t => `<div class="item-row"><strong>${escapeHtml(t.name)}</strong> · <span class="muted">${escapeHtml(t.phone)}</span></div>`).join("")
+        : `<div class="muted">No technicians yet.</div>`;
+    }
+
+    // =========================================================
+    // 5. ACTIONS (INSERT / UPDATE / STRIPE EDGE FUNCTION)
+    // =========================================================
+    function openNewJobForm() {
+      document.getElementById("newJobCard").style.display = "block";
+      document.getElementById("njScheduled").value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    }
+
+    async function submitNewJob() {
+      try {
+        const customer_id = document.getElementById("njCustomer").value;
+        if (!customer_id) return toast("Select a customer first.");
+        const job_id = nextId("JOB", STATE.jobs, "job_id");
+        const technician_id = document.getElementById("njTech").value || null;
+        await sbRest("jobs", {
+          method: "POST",
+          body: {
+            job_id,
+            customer_id,
+            unit_id: document.getElementById("njUnit").value || null,
+            technician_id,
+            status: technician_id ? "Accepted" : "Pending",
+            scheduled_at: document.getElementById("njScheduled").value
+          }
+        });
+        document.getElementById("newJobCard").style.display = "none";
+        toast(`Saved ${job_id}`);
+        await loadAllData();
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function convertEnquiry(enquiryId) {
+      try {
+        const enq = STATE.enquiries.find(e => e.id === enquiryId);
+        if (!enq) return;
+        const customer_id = nextId("CUST", STATE.customers, "customer_id");
+        await sbRest("customers", {
+          method: "POST",
+          body: {
+            customer_id,
+            business_id: STATE.business.business_id,
+            name: enq.name,
+            phone: enq.phone,
+            address: enq.address || "",
+            type: "Residential"
+          }
+        });
+        const job_id = nextId("JOB", STATE.jobs, "job_id");
+        await sbRest("jobs", {
+          method: "POST",
+          body: { job_id, customer_id, status: "Pending", scheduled_at: new Date().toISOString().slice(0, 16) }
+        });
+        await sbRest(`enquiries?id=eq.${enquiryId}`, {
+          method: "PATCH",
+          body: { converted_job_id: job_id }
+        });
+        toast(`Created ${job_id}`);
+        await loadAllData();
+        switchTab("jobs");
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function updateJob(jobId) {
+      try {
+        await sbRest(`jobs?job_id=eq.${encodeURIComponent(jobId)}`, {
+          method: "PATCH",
+          body: {
+            technician_id: document.getElementById("jdTech").value || null,
+            status: document.getElementById("jdStatus").value
+          }
+        });
+        toast("Job updated.");
+        await loadAllData();
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function saveQuote(jobId) {
+      try {
+        const rows = Array.from(document.querySelectorAll("#quoteLinesContainer .q-row"));
+        const items = rows.map(r => ({
+          description: r.querySelector(".q-desc").value.trim(),
+          amount: Number(r.querySelector(".q-amt").value || 0)
+        })).filter(i => i.description && i.amount > 0);
+
+        if (!items.length) return toast("Add at least one line item.");
+        const total = Number(items.reduce((s, i) => s + i.amount, 0).toFixed(2));
+        const quote_id = nextId("QTE", STATE.quotes, "quote_id");
+
+        await sbRest(`quotes?job_id=eq.${encodeURIComponent(jobId)}`, {
+          method: "PATCH",
+          body: { status: "Superseded" }
+        });
+
+        await sbRest("quotes", {
+          method: "POST",
+          body: {
+            quote_id,
+            job_id: jobId,
+            items: JSON.stringify(items),
+            total,
+            currency: STATE.business.currency,
+            status: "Sent"
+          }
+        });
+
+        if (STATE.business.stripe_account_id && STATE.business.charges_enabled) {
+          toast("Creating Stripe Checkout link...");
+          const res = await callStripeFunction({
+            action: "create_checkout",
+            stripe_account_id: STATE.business.stripe_account_id,
+            job_id: jobId,
+            quote_id,
+            total,
+            currency: STATE.business.currency,
+            summary: items.map(i => i.description).join(", "),
+            return_url: window.location.origin + window.location.pathname
+          });
+          checkoutLinksByQuote[quote_id] = {
+            session_id: res.session_id,
+            checkout_url: res.checkout_url
+          };
+          saveCheckoutCache();
+        }
+
+        toast(`Quote ${quote_id} saved.`);
+        await loadAllData();
+        selectJob(jobId);
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function verifyPayment(jobId, sessionId) {
+      try {
+        toast("Checking Stripe payment...");
+        const res = await callStripeFunction({
+          action: "check_payment",
+          stripe_account_id: STATE.business.stripe_account_id,
+          session_id: sessionId
+        });
+
+        if (!res.paid) {
+          return toast(`Payment status: ${res.payment_status}`);
+        }
+
+        const exists = STATE.payments.some(p => p.checkout_session_id === sessionId);
+        if (!exists) {
+          const payment_id = nextId("PAY", STATE.payments, "payment_id");
+          await sbRest("payments", {
+            method: "POST",
+            body: {
+              payment_id,
+              job_id: jobId,
+              amount: res.amount,
+              currency: STATE.business.currency,
+              method: "Stripe",
+              checkout_session_id: sessionId,
+              status: "Paid"
+            }
+          });
+          await sbRest(`quotes?job_id=eq.${encodeURIComponent(jobId)}&status=eq.Sent`, {
+            method: "PATCH",
+            body: { status: "Accepted" }
+          });
+        }
+        toast(`Payment confirmed (${formatMoney(res.amount)})!`);
+        await loadAllData();
+        selectJob(jobId);
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function submitCustomerAndUnit() {
+      try {
+        const name = document.getElementById("custName").value.trim();
+        const phone = document.getElementById("custPhone").value.trim();
+        if (!name || !phone) return toast("Name and phone are required.");
+
+        const customer_id = nextId("CUST", STATE.customers, "customer_id");
+        await sbRest("customers", {
+          method: "POST",
+          body: {
+            customer_id,
+            business_id: STATE.business.business_id,
+            name,
+            phone,
+            address: document.getElementById("custAddress").value.trim(),
+            type: document.getElementById("custType").value
+          }
+        });
+
+        const brand = document.getElementById("unitBrand").value.trim();
+        const location = document.getElementById("unitLocation").value.trim();
+        if (brand || location) {
+          const unit_id = nextId("UNIT", STATE.units, "unit_id");
+          await sbRest("units", {
+            method: "POST",
+            body: {
+              unit_id,
+              customer_id,
+              location: location || "Main Room",
+              brand,
+              capacity: document.getElementById("unitCapacity").value.trim(),
+              serial: document.getElementById("unitSerial").value.trim(),
+              next_due: document.getElementById("unitNextDue").value || null
+            }
+          });
+        }
+        toast("Customer saved.");
+        await loadAllData();
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function submitManualPayment() {
+      try {
+        const job_id = document.getElementById("manualPayJob").value;
+        const amount = Number(document.getElementById("manualPayAmount").value || 0);
+        if (!job_id || amount <= 0) return toast("Enter a valid amount.");
+        const payment_id = nextId("PAY", STATE.payments, "payment_id");
+        await sbRest("payments", {
+          method: "POST",
+          body: {
+            payment_id,
+            job_id,
+            amount,
+            currency: STATE.business.currency,
+            method: document.getElementById("manualPayMethod").value,
+            status: "Paid"
+          }
+        });
+        document.getElementById("manualPayAmount").value = "";
+        toast("Payment recorded.");
+        await loadAllData();
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function handleConnectStripe() {
+      try {
+        toast("Generating Stripe onboarding link...");
+        const res = await callStripeFunction({
+          action: "create_connect_link",
+          stripe_account_id: STATE.business.stripe_account_id || "",
+          country: STATE.business.country || "GB",
+          return_url: window.location.origin + window.location.pathname
+        });
+        await sbRest(`businesses?business_id=eq.${encodeURIComponent(STATE.business.business_id)}`, {
+          method: "PATCH",
+          body: { stripe_account_id: res.stripe_account_id }
+        });
+        await loadAllData();
+        if (res.onboarding_url) window.open(res.onboarding_url, "_blank");
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function handleRefreshStripe() {
+      try {
+        if (!STATE.business.stripe_account_id) return toast("Connect Stripe first.");
+        const res = await callStripeFunction({
+          action: "check_account_status",
+          stripe_account_id: STATE.business.stripe_account_id
+        });
+        await sbRest(`businesses?business_id=eq.${encodeURIComponent(STATE.business.business_id)}`, {
+          method: "PATCH",
+          body: { charges_enabled: res.charges_enabled }
+        });
+        toast(`Stripe charges_enabled: ${res.charges_enabled}`);
+        await loadAllData();
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function submitBusinessSettings() {
+      try {
+        await sbRest(`businesses?business_id=eq.${encodeURIComponent(STATE.business.business_id)}`, {
+          method: "PATCH",
+          body: {
+            name: document.getElementById("bizName").value.trim(),
+            country: document.getElementById("bizCountry").value.trim().toUpperCase(),
+            currency: document.getElementById("bizCurrency").value.trim().toUpperCase(),
+            time_zone: document.getElementById("bizTz").value.trim()
+          }
+        });
+        toast("Settings saved.");
+        await loadAllData();
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function submitTechnician() {
+      try {
+        const name = document.getElementById("techName").value.trim();
+        const phone = document.getElementById("techPhone").value.trim();
+        if (!name || !phone) return toast("Name and phone required.");
+        const technician_id = nextId("TECH", STATE.technicians, "technician_id");
+        await sbRest("technicians", {
+          method: "POST",
+          body: { technician_id, name, phone, active: true }
+        });
+        document.getElementById("techName").value = "";
+        document.getElementById("techPhone").value = "";
+        toast("Technician added.");
+        await loadAllData();
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", loadAllData);
+  </script>
+</body>
+</html>

@@ -34,14 +34,16 @@ jobflow-app/
         └── stripe-actions/
             └── index.ts
 
+---
+
 ## Core Features
 
-**Operations Dashboard (Home)** : Tracks active jobs, collected revenue, and outstanding balances in real time.
+- **Operations Dashboard (Home)** : Tracks active jobs, collected revenue, and outstanding balances in real time.
 
-**Jobs & Quoting (Jobs)** : Creates and tracks jobs, builds itemized quotes, calculates owing balances, generates Stripe Checkout links, and shares quotes via WhatsApp (wa.me).
+- **Jobs & Quoting (Jobs)** : Creates and tracks jobs, builds itemized quotes, calculates owing balances, generates Stripe Checkout links, and shares quotes via WhatsApp (wa.me).
 
-**Customers & AC Units (Customers)** : Stores customer contact/address records alongside installed AC equipment details and service due dates.
+- **Customers & AC Units (Customers)** : Stores customer contact/address records alongside installed AC equipment details and service due dates.
 
-**Payments & Reconciliation (Money)** : Logs manual and Stripe payments, checks live Stripe Checkout session status, and updates remaining balances.
+- **Payments & Reconciliation (Money)** : Logs manual and Stripe payments, checks live Stripe Checkout session status, and updates remaining balances.
 
-**Business & Team Settings (More)** : Manages Stripe Connect account status (charges_enabled), business profile defaults, and technician rosters.
+- **Business & Team Settings (More)** : Manages Stripe Connect account status (charges_enabled), business profile defaults, and technician rosters.
